@@ -86,9 +86,13 @@ impl CodeBlock {
             .collect()
     }
 
-    // TODO(#3096): default to Cairo unless specified otherwise
+    /// Code blocks are treated as Cairo unless another language is specified.
     fn is_cairo(&self) -> bool {
         self.attributes.contains(&CodeBlockAttribute::Cairo)
+            || !self
+                .attributes
+                .iter()
+                .any(|attr| matches!(attr, CodeBlockAttribute::Other(_)))
     }
 
     pub fn run_strategy(&self) -> RunStrategy {
@@ -280,4 +284,42 @@ fn scan_nextline(bytes: &[u8]) -> usize {
         .iter()
         .position(|&b| b == b'\n')
         .map_or(bytes.len(), |x| x + 1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn run_strategy_for(info_string: &str) -> RunStrategy {
+        let id = CodeBlockId::new("hello_world::foo".to_string(), 0, 0);
+        CodeBlock::new(id, "foo();".to_string(), info_string).run_strategy()
+    }
+
+    #[test]
+    fn explicit_cairo_runnable_block_is_executed() {
+        assert_eq!(run_strategy_for("cairo,runnable"), RunStrategy::Execute);
+    }
+
+    #[test]
+    fn runnable_block_without_language_defaults_to_cairo() {
+        assert_eq!(run_strategy_for("runnable"), RunStrategy::Execute);
+        assert_eq!(run_strategy_for("runnable,no_run"), RunStrategy::Build);
+        assert_eq!(
+            run_strategy_for("runnable, should_panic"),
+            RunStrategy::Execute
+        );
+    }
+
+    #[test]
+    fn runnable_block_in_other_language_is_ignored() {
+        assert_eq!(run_strategy_for("rust,runnable"), RunStrategy::Ignore);
+        assert_eq!(run_strategy_for("runnable,python"), RunStrategy::Ignore);
+    }
+
+    #[test]
+    fn block_without_runnable_is_ignored() {
+        assert_eq!(run_strategy_for(""), RunStrategy::Ignore);
+        assert_eq!(run_strategy_for("cairo"), RunStrategy::Ignore);
+        assert_eq!(run_strategy_for("no_run"), RunStrategy::Ignore);
+    }
 }
