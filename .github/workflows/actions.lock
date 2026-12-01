@@ -8,7 +8,7 @@ workflows:
         - 'actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c'
         - 'actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a'
         - 'dtolnay/rust-toolchain@master'
-        - 'taiki-e/install-action@86f7a0ffb25f40114606501a311ebcfaf882ea32'
+        - 'taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83'
     '.github/workflows/_check-cairo-lang-versions.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'dtolnay/rust-toolchain@master'
@@ -31,7 +31,7 @@ workflows:
         - 'mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba'
         - 'software-mansion/setup-scarb@v1'
         - 'swatinem/rust-cache@v2'
-        - 'taiki-e/install-action@86f7a0ffb25f40114606501a311ebcfaf882ea32'
+        - 'taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83'
     '.github/workflows/copilot-setup-steps.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/setup-node@v7'
@@ -177,9 +177,9 @@ dependencies:
         commit: 'sha1-d1527c8f67ef9af357290475d4af4b0fab8f12e0'
         owner_id: 580492
         repo_id: 298565987
-    'taiki-e/install-action@86f7a0ffb25f40114606501a311ebcfaf882ea32':
-        ref: 'v2.88.0'
-        commit: 'sha1-86f7a0ffb25f40114606501a311ebcfaf882ea32'
+    'taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83':
+        ref: 'v2.90.11'
+        commit: 'sha1-073e1fd0bc889c9aee68dbaaa927cde1b5653a83'
         owner_id: 43724913
         repo_id: 442947557
     'zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd':
