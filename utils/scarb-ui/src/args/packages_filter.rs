@@ -240,7 +240,10 @@ impl PackagesFilter {
             });
         }
 
-        packages.dedup_by_key(|p| S::package_name_of(p).to_string());
+        // Different specs may match the same package, and the matches are not necessarily
+        // adjacent, so `dedup_by_key` is not enough here.
+        let mut seen = HashSet::new();
+        packages.retain(|p| seen.insert(S::package_name_of(p).to_string()));
         Ok(packages)
     }
 
@@ -579,6 +582,20 @@ mod tests {
             names.clone(),
             packages.into_iter().map(|p| p.name).collect(),
         );
+    }
+
+    #[test]
+    fn overlapping_specs_do_not_yield_duplicates() {
+        let names = vec!["package_1", "package_2", "package_3"];
+        let mock = MockSource::new(mock_packages(names.clone()));
+        let filter = PackagesFilter {
+            package: vec!["pack*".into(), "package_2".into()],
+            workspace: false,
+            exclude: vec![],
+        };
+        let packages = filter.match_many(&mock).unwrap();
+        assert_eq!(packages.len(), 3);
+        cmp_no_order(names, packages.into_iter().map(|p| p.name).collect());
     }
 
     #[test]
