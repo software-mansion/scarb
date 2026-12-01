@@ -19,7 +19,7 @@ workflows:
     '.github/workflows/_maat-experiment.yml': []
     '.github/workflows/build-dev.yml': []
     '.github/workflows/check.yml':
-        - 'slackapi/slack-github-action@dcb1066f776dd043e64d0e8ba94ca15cc7e1875d'
+        - 'slackapi/slack-github-action@0bc3581177d9a0f8d555e07689384b376528e8fa'
     '.github/workflows/ci.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/download-artifact@v8'
@@ -43,15 +43,15 @@ workflows:
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/setup-node@v7'
         - 'lycheeverse/lychee-action@v2'
-        - 'slackapi/slack-github-action@dcb1066f776dd043e64d0e8ba94ca15cc7e1875d'
+        - 'slackapi/slack-github-action@0bc3581177d9a0f8d555e07689384b376528e8fa'
     '.github/workflows/nightly.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/download-artifact@v8'
         - 'dtolnay/rust-toolchain@master'
-        - 'slackapi/slack-github-action@dcb1066f776dd043e64d0e8ba94ca15cc7e1875d'
+        - 'slackapi/slack-github-action@0bc3581177d9a0f8d555e07689384b376528e8fa'
     '.github/workflows/publish_plugins.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
-        - 'slackapi/slack-github-action@dcb1066f776dd043e64d0e8ba94ca15cc7e1875d'
+        - 'slackapi/slack-github-action@0bc3581177d9a0f8d555e07689384b376528e8fa'
         - 'software-mansion/setup-scarb@v1'
     '.github/workflows/release.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
@@ -157,9 +157,9 @@ dependencies:
         commit: 'sha1-28959ce8df70de7be546dd1250a005dd32156697'
         owner_id: 18365890
         repo_id: 220359305
-    'slackapi/slack-github-action@dcb1066f776dd043e64d0e8ba94ca15cc7e1875d':
-        ref: 'v4.0.0'
-        commit: 'sha1-dcb1066f776dd043e64d0e8ba94ca15cc7e1875d'
+    'slackapi/slack-github-action@0bc3581177d9a0f8d555e07689384b376528e8fa':
+        ref: 'v4.1.0'
+        commit: 'sha1-0bc3581177d9a0f8d555e07689384b376528e8fa'
         owner_id: 6962987
         repo_id: 306439799
     'software-mansion/setup-scarb@v1':
