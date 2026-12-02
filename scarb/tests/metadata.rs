@@ -618,7 +618,10 @@ fn local_dependencies() {
     assert_eq!(
         packages_and_deps(meta),
         BTreeMap::from_iter([
-            ("core".to_string(), vec!["cairo_test".to_string()]),
+            (
+                "core".to_string(),
+                vec!["assert_macros".to_string(), "snforge_std".to_string()]
+            ),
             ("cairo_test".to_string(), vec![]),
             (
                 "q".to_string(),
@@ -674,7 +677,10 @@ fn dev_dependencies() {
     assert_eq!(
         packages_and_deps(meta.clone()),
         BTreeMap::from_iter([
-            ("core".to_string(), vec!["cairo_test".to_string()]),
+            (
+                "core".to_string(),
+                vec!["assert_macros".to_string(), "snforge_std".to_string()]
+            ),
             ("cairo_test".to_string(), vec![]),
             (
                 "x".to_string(),
@@ -752,7 +758,10 @@ fn dev_deps_are_not_propagated() {
     assert_eq!(
         packages_and_deps(metadata.clone()),
         BTreeMap::from_iter([
-            ("core".to_string(), vec!["cairo_test".to_string()]),
+            (
+                "core".to_string(),
+                vec!["assert_macros".to_string(), "snforge_std".to_string()]
+            ),
             ("cairo_test".to_string(), vec![]),
             (
                 "x".to_string(),
@@ -1192,7 +1201,10 @@ fn workspace_simple() {
     assert_eq!(
         packages_and_deps(metadata),
         BTreeMap::from_iter([
-            ("core".to_string(), vec!["cairo_test".to_string()]),
+            (
+                "core".to_string(),
+                vec!["assert_macros".to_string(), "snforge_std".to_string()]
+            ),
             ("cairo_test".to_string(), vec![]),
             (
                 "first".to_string(),
@@ -1243,7 +1255,10 @@ fn workspace_with_root() {
     assert_eq!(
         packages_and_deps(metadata),
         BTreeMap::from_iter([
-            ("core".to_string(), vec!["cairo_test".to_string()]),
+            (
+                "core".to_string(),
+                vec!["assert_macros".to_string(), "snforge_std".to_string()]
+            ),
             (
                 "some_root".to_string(),
                 vec![
@@ -1300,7 +1315,10 @@ fn workspace_as_dep() {
     assert_eq!(
         packages_and_deps(metadata),
         BTreeMap::from_iter([
-            ("core".to_string(), vec!["cairo_test".to_string()]),
+            (
+                "core".to_string(),
+                vec!["assert_macros".to_string(), "snforge_std".to_string()]
+            ),
             ("cairo_test".to_string(), vec![]),
             (
                 "first".to_string(),
@@ -1346,7 +1364,10 @@ fn workspace_as_dep() {
     assert_eq!(
         packages_and_deps(metadata),
         BTreeMap::from_iter([
-            ("core".to_string(), vec!["cairo_test".to_string()]),
+            (
+                "core".to_string(),
+                vec!["assert_macros".to_string(), "snforge_std".to_string()]
+            ),
             ("cairo_test".to_string(), vec![]),
             (
                 "first".to_string(),
@@ -1423,7 +1444,10 @@ fn workspace_package_key_inheritance() {
     assert_eq!(
         packages_and_deps(metadata),
         BTreeMap::from_iter([
-            ("core".to_string(), vec!["cairo_test".to_string()]),
+            (
+                "core".to_string(),
+                vec!["assert_macros".to_string(), "snforge_std".to_string()]
+            ),
             ("cairo_test".to_string(), vec![]),
             (
                 "first".to_string(),
