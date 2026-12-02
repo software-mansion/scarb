@@ -5,6 +5,11 @@ Can invoke it like that:
 ```runnable
 foo();
 ```
+Output:
+```
+foo
+```
+
 
 Fully qualified path: [hello_world](./hello_world.md)::[foo](./hello_world-foo.md)
 
