@@ -1136,7 +1136,13 @@ fn tool_metadata_is_packaged_contained() {
             .map(|(k, p)| (k, p.manifest_metadata.tool))
             .collect::<BTreeMap<_, _>>(),
         BTreeMap::from_iter([
-            ("core".to_string(), None),
+            (
+                "core".to_string(),
+                Some(BTreeMap::from_iter([(
+                    "scarb".to_string(),
+                    json!({ "allow-prebuilt-plugins": ["snforge_std"] })
+                )]))
+            ),
             ("cairo_test".to_string(), None),
             (
                 "q".to_string(),
