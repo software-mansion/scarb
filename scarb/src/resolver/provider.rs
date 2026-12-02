@@ -600,8 +600,8 @@ impl DependencyProvider for PubGrubDependencyProvider {
         }
 
         // Convert dependencies to constraints.
-        let dep_filter =
-            DependencyFilter::propagation(self.main_package_ids.contains(&summary.package_id));
+        let is_main_package = self.main_package_ids.contains(&summary.package_id);
+        let dep_filter = DependencyFilter::propagation(is_main_package);
         let deps = summary
             .filtered_full_dependencies(dep_filter)
             .map(|dependency| self.patch_map.lookup(dependency).clone())
@@ -652,7 +652,21 @@ impl DependencyProvider for PubGrubDependencyProvider {
                         version: dependency.version_req.clone(),
                     })
             })
-            .collect::<Result<Vec<(PackageId, DependencyVersionReq)>, DependencyProviderError>>()?;
+            .collect::<Result<Vec<(PackageId, DependencyVersionReq)>, DependencyProviderError>>();
+        let deps = match deps {
+            // A missing dependency of a registry package only rules out this version of the
+            // package, so let the solver backtrack and try another one.
+            // Main, path and git packages have a single candidate version, so backtracking cannot
+            // help there. Keep the direct error for them.
+            Err(DependencyProviderError::PackageNotFound { name, version })
+                if !is_main_package && summary.package_id.source_id.is_registry() =>
+            {
+                return Ok(Dependencies::Unavailable(CustomIncompatibility(format!(
+                    "because package `{name} {version}` cannot be found"
+                ))));
+            }
+            deps => deps?,
+        };
         let constraints = deps
             .into_iter()
             .map(|(package_id, req)| (package_id.into(), req.into()))
