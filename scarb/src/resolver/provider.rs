@@ -285,7 +285,15 @@ impl PubGrubDependencyProvider {
     ///
     /// This is a shortcut to calling [`Self::request_dependency`] for each of the dependencies.
     fn request_dependencies(&self, summary: &Summary) -> Result<(), DependencyProviderError> {
+        // `core` is an implicit dependency of every package, and its dev-dependencies are never
+        // propagated to dependants. Do not prefetch them, as that would require registry access
+        // on each resolution, even for projects that do not use any registry dependencies.
+        let skip_dev_dependencies = summary.package_id.name == PackageName::CORE
+            && !self.main_package_ids.contains(&summary.package_id);
         for original_dependency in summary.full_dependencies() {
+            if skip_dev_dependencies && original_dependency.kind.is_test() {
+                continue;
+            }
             let original_dependency = self.patch_map.lookup(original_dependency);
             self.save_most_restrictive_kind(&original_dependency);
             let dependency = lock_dependency(&self.lockfile, original_dependency.clone())?;
