@@ -1606,7 +1606,8 @@ dependencies = [
 [[package]]
 name = "cairo-language-server"
 version = "2.23.0-rc.0"
-source = "git+https://github.com/software-mansion/cairols?rev=0f92958ff5a5ef6c3c5e2dd5f2b9292ea31d5e16#0f92958ff5a5ef6c3c5e2dd5f2b9292ea31d5e16"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1f94c975cb3b083abb766ef4b6d0cd1d8cddbcf5463caf319733a64384ec554f"
 dependencies = [
  "anyhow",
  "bincode 2.0.1",
