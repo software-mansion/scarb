@@ -12,8 +12,15 @@ produce](https://component-model.bytecodealliance.org/language-support.html) a W
 wasm:<path-to-component.wasm>
 ```
 
-The path is resolved at runtime. This file **must** be a package's [asset](../../reference/manifest.md#assets).
+The path is resolved at runtime, relative to the directory that holds the compiled Cairo artifact being run.
+For `scarb execute` and `scarb cairo-test`, this is the profile directory inside the target directory
+(for example, `target/dev`).
+Paths that use `..` to point outside of this directory are rejected.
 It can be either a binary `.wasm` or textual `.wat` file.
+
+The recommended way to get the file there is to declare it as a package [asset](../../reference/manifest.md#assets).
+Scarb then copies it into that directory on every build.
+You can also place the file in that directory yourself.
 
 #### Examples
 
@@ -64,7 +71,8 @@ This example shows how to build a simple oracle in Rust.
 [package]
 name = "mypkg"
 version = "0.1.0"
-# Make sure the compiled component is a Scarb package's asset.
+# Declare the compiled component as an asset, so Scarb copies it
+# into the target directory (e.g. `target/dev`) on every build.
 assets = ["oracle/target/wasm32-wasip2/release/mypkg_oracle.wasm"] # [!code highlight]
 
 [dependencies]
@@ -80,7 +88,7 @@ build = "cargo build --manifest-path oracle/Cargo.toml --release --target wasm32
 ```cairo [src/lib.cairo]
 pub fn add(left: u64, right: u64) -> oracle::Result<u64> {
     oracle::invoke(
-        "wasm:mypkg_oracle.wasm",  // Resolved from assets. [!code highlight]
+        "wasm:mypkg_oracle.wasm",  // Looked up in `target/dev`. [!code highlight]
         "add",
         (left, right)
     )
