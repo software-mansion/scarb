@@ -30,6 +30,8 @@ pub struct InitOptions {
     pub name: Option<PackageName>,
     pub vcs: VersionControl,
     pub snforge: bool,
+    /// Add the new package to the `members` of the parent workspace, if there is one.
+    pub add_to_workspace: bool,
 }
 
 #[derive(Debug)]
@@ -57,6 +59,7 @@ pub fn new_package(opts: InitOptions, config: &Config) -> Result<NewResult> {
             name: name.clone(),
             version_control: opts.vcs,
             snforge: opts.snforge,
+            add_to_workspace: opts.add_to_workspace,
         },
         config,
     )
@@ -79,6 +82,7 @@ pub fn init_package(opts: InitOptions, config: &Config) -> Result<NewResult> {
             name: name.clone(),
             version_control: opts.vcs,
             snforge: opts.snforge,
+            add_to_workspace: opts.add_to_workspace,
         },
         config,
     )
@@ -126,6 +130,7 @@ struct MkOpts {
     name: PackageName,
     version_control: VersionControl,
     snforge: bool,
+    add_to_workspace: bool,
 }
 
 fn mk(
@@ -134,6 +139,7 @@ fn mk(
         name,
         version_control,
         snforge,
+        add_to_workspace,
     }: MkOpts,
     config: &Config,
 ) -> Result<()> {
@@ -154,7 +160,13 @@ fn mk(
 
     template.materialize(&canonical_path)?;
 
-    if let Err(err) = add_to_workspace_members(&canonical_path, &name, config) {
+    if snforge {
+        init_snforge(&name, &canonical_path, config)?;
+    }
+
+    // Only touch the workspace manifest once the package is fully created, so that a failure
+    // in any of the previous steps does not leave a stranded member behind.
+    if add_to_workspace && let Err(err) = add_to_workspace_members(&canonical_path, &name, config) {
         config.ui().warn(formatdoc! {r#"
             failed to add package `{name}` to workspace members
 
@@ -170,23 +182,20 @@ fn mk(
         "#})
     }
 
-    if snforge {
-        init_snforge(name, canonical_path, config)?;
-    }
-
     Ok(())
 }
 
 /// Adds the new package to the `members` list of the parent workspace, if there is one.
 ///
-/// Nothing is changed if any of the existing `members` patterns already matches the new package.
+/// Nothing is changed if the package is already matched by the existing `members` patterns.
 fn add_to_workspace_members(
     package_path: &Utf8Path,
     name: &PackageName,
     config: &Config,
 ) -> Result<()> {
+    let package_manifest_path = package_path.join(MANIFEST_FILE_NAME);
     let Some(workspace_manifest_path) =
-        ops::find_workspace_manifest_path(package_path.join(MANIFEST_FILE_NAME))?
+        ops::find_workspace_manifest_path(package_manifest_path.clone())?
     else {
         return Ok(());
     };
@@ -214,11 +223,18 @@ fn add_to_workspace_members(
             let members = members
                 .as_array_mut()
                 .context("`workspace.members` must be an array")?;
-            let already_member = members.iter().filter_map(|m| m.as_str()).any(|pattern| {
-                glob::Pattern::new(workspace_root.join(pattern).as_str())
-                    .map(|pattern| pattern.matches_path(package_path.as_std_path()))
-                    .unwrap_or(false)
-            });
+            let patterns = members
+                .iter()
+                .map(|pattern| {
+                    pattern
+                        .as_str()
+                        .map(ToString::to_string)
+                        .context("`workspace.members` must be an array of strings")
+                })
+                .collect::<Result<Vec<_>>>()?;
+            let package_manifest_path = fsx::canonicalize_utf8(&package_manifest_path)?;
+            let already_member = ops::find_member_paths(workspace_root, patterns, config)?
+                .contains(&package_manifest_path);
             if already_member {
                 return Ok(());
             }
@@ -239,27 +255,67 @@ fn add_to_workspace_members(
     Ok(())
 }
 
-/// Pushes a new item to the array, keeping the layout of multiline arrays.
+/// Appends a new item to the array, following the formatting of the existing items.
+///
+/// The new item takes the indentation of the last item, and the whitespace that closes
+/// the array (e.g. the newline before `]`) is moved from the last item to the new one,
+/// so the array keeps its shape no matter how it is laid out.
 fn push_member(members: &mut Array, member: &str) {
-    let multiline_decor = members
-        .iter()
-        .last()
-        .map(|last| last.decor())
-        .filter(|decor| {
-            decor
-                .prefix()
-                .and_then(|prefix| prefix.as_str())
-                .is_some_and(|prefix| prefix.contains('\n'))
-        })
-        .cloned();
-    match multiline_decor {
-        Some(decor) => {
-            let mut value = Value::from(member);
-            *value.decor_mut() = decor;
-            members.push_formatted(value);
-        }
-        None => members.push(member),
-    }
+    let Some(last_idx) = members.len().checked_sub(1) else {
+        members.push(member);
+        return;
+    };
+    let last = members
+        .get(last_idx)
+        .expect("array must have the last item");
+    let decor_str = |raw: Option<&toml_edit::RawString>| -> String {
+        raw.and_then(|raw| raw.as_str())
+            .unwrap_or_default()
+            .to_string()
+    };
+    let is_whitespace = |s: &str| s.chars().all(char::is_whitespace);
+
+    // Prefix holds whitespace before the item and comments placed after the preceding comma.
+    // Comments always end with a newline, so everything after the last newline is indentation.
+    let last_prefix = decor_str(last.decor().prefix());
+    let prefix = match last_prefix.rfind('\n') {
+        Some(idx) if last_prefix[..idx].ends_with('\r') => last_prefix[idx - 1..].to_string(),
+        Some(idx) => last_prefix[idx..].to_string(),
+        // The first item usually has no space after `[`, so it cannot tell how items are spaced.
+        None if last_idx > 0 && is_whitespace(&last_prefix) => last_prefix,
+        None => " ".to_string(),
+    };
+
+    // Suffix holds whitespace and comments between the item and the following comma, or the
+    // closing bracket if the item is the last one and there is no trailing comma.
+    let last_suffix = decor_str(last.decor().suffix());
+    let (new_last_suffix, suffix) = if is_whitespace(&last_suffix) {
+        // Use the separator of the preceding items for the item which is no longer last.
+        let separator = last_idx
+            .checked_sub(1)
+            .and_then(|idx| members.get(idx))
+            .map(|item| decor_str(item.decor().suffix()))
+            .filter(|separator| is_whitespace(separator))
+            .unwrap_or_default();
+        (separator, last_suffix)
+    } else {
+        // Keep comments attached to the item they belong to.
+        let closing = last_suffix
+            .rfind('\n')
+            .map(|idx| last_suffix[idx..].to_string())
+            .unwrap_or_default();
+        (last_suffix, closing)
+    };
+
+    members
+        .get_mut(last_idx)
+        .expect("array must have the last item")
+        .decor_mut()
+        .set_suffix(new_last_suffix);
+    let mut value = Value::from(member);
+    value.decor_mut().set_prefix(prefix);
+    value.decor_mut().set_suffix(suffix);
+    members.push_formatted(value);
 }
 
 struct Template {
@@ -349,7 +405,7 @@ impl Template {
     }
 }
 
-fn init_snforge(name: PackageName, root_dir: Utf8PathBuf, config: &Config) -> Result<()> {
+fn init_snforge(name: &PackageName, root_dir: &Utf8Path, config: &Config) -> Result<()> {
     // Check if snforge binary is available
     if which("snforge").is_err() {
         bail!(indoc! {r#"
@@ -378,7 +434,8 @@ fn init_snforge(name: PackageName, root_dir: Utf8PathBuf, config: &Config) -> Re
         .spawn()
         .context("failed to spawn snforge")?;
 
-    process.wait().context("failed to execute snforge")?;
+    let status = process.wait().context("failed to execute snforge")?;
+    ensure!(status.success(), "snforge exited with {status}");
 
     Ok(())
 }

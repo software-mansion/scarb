@@ -73,6 +73,9 @@ Additional members can be listed with the members key, which should be an array 
 The members list also supports [globs](https://docs.rs/glob/0.3.0/glob/struct.Pattern.html) to match multiple paths,
 using typical filename glob patterns like `*` and `?`.
 
+Packages created with `scarb new` or `scarb init` inside a workspace are added to the members list automatically,
+unless they are already matched by it. Pass `--no-workspace-member` to skip this.
+
 When inside a subdirectory within the workspace, Scarb will automatically search the parent directories for
 a `Scarb.toml` file with a `[workspace]` definition to determine which workspace to use.
 

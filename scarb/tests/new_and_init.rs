@@ -612,3 +612,250 @@ fn new_does_not_add_package_matched_by_workspace_glob() {
         manifest
     );
 }
+
+#[test]
+fn new_does_not_add_package_matched_by_non_normalized_member_paths() {
+    let pt = assert_fs::TempDir::new().unwrap();
+    let manifest = indoc! {r#"
+        [workspace]
+        members = ["./second", "third/"]
+    "#};
+    pt.child("Scarb.toml").write_str(manifest).unwrap();
+
+    for name in ["second", "third"] {
+        Scarb::quick_command()
+            .args(["new", name, "--no-vcs"])
+            .env("SCARB_INIT_EMPTY", "true")
+            .current_dir(&pt)
+            .assert()
+            .success()
+            .stdout_eq(format!("Created `{name}` package.\n"));
+    }
+
+    assert_eq!(
+        fs::read_to_string(pt.child("Scarb.toml")).unwrap(),
+        manifest
+    );
+}
+
+#[test]
+fn new_adds_package_nested_deeper_than_workspace_glob() {
+    let pt = assert_fs::TempDir::new().unwrap();
+    pt.child("Scarb.toml")
+        .write_str(indoc! {r#"
+            [workspace]
+            members = ["crates/*"]
+        "#})
+        .unwrap();
+
+    Scarb::quick_command()
+        .args(["new", "crates/foo/bar", "--no-vcs"])
+        .env("SCARB_INIT_EMPTY", "true")
+        .current_dir(&pt)
+        .assert()
+        .success();
+
+    assert_eq!(
+        fs::read_to_string(pt.child("Scarb.toml")).unwrap(),
+        indoc! {r#"
+            [workspace]
+            members = ["crates/*", "crates/foo/bar"]
+        "#}
+    );
+}
+
+#[test]
+fn new_adds_package_to_oddly_formatted_members() {
+    let cases = [
+        (
+            indoc! {r#"
+                [workspace]
+                members = [
+                    "first"
+                ,
+                    "second"
+                ]
+            "#},
+            indoc! {r#"
+                [workspace]
+                members = [
+                    "first"
+                ,
+                    "second"
+                ,
+                    "third"
+                ]
+            "#},
+        ),
+        (
+            indoc! {r#"
+                [workspace]
+                members = [ "first" , "second" ]
+            "#},
+            indoc! {r#"
+                [workspace]
+                members = [ "first" , "second" , "third" ]
+            "#},
+        ),
+        (
+            indoc! {r#"
+                [workspace]
+                members = [
+                  "first", # first comment
+                  "second" # second comment
+                ]
+            "#},
+            indoc! {r#"
+                [workspace]
+                members = [
+                  "first", # first comment
+                  "second" # second comment
+                ,
+                  "third"
+                ]
+            "#},
+        ),
+        (
+            indoc! {r#"
+                [workspace]
+                members = [
+                    "first",
+                ]
+            "#},
+            indoc! {r#"
+                [workspace]
+                members = [
+                    "first",
+                    "third",
+                ]
+            "#},
+        ),
+        (
+            indoc! {r#"
+                [workspace]
+                members = []
+            "#},
+            indoc! {r#"
+                [workspace]
+                members = ["third"]
+            "#},
+        ),
+        (
+            indoc! {r#"
+                [workspace]
+            "#},
+            indoc! {r#"
+                [workspace]
+                members = ["third"]
+            "#},
+        ),
+    ];
+
+    for (before, after) in cases {
+        let pt = assert_fs::TempDir::new().unwrap();
+        pt.child("Scarb.toml").write_str(before).unwrap();
+
+        Scarb::quick_command()
+            .args(["new", "third", "--no-vcs"])
+            .env("SCARB_INIT_EMPTY", "true")
+            .current_dir(&pt)
+            .assert()
+            .success();
+
+        assert_eq!(fs::read_to_string(pt.child("Scarb.toml")).unwrap(), after);
+    }
+}
+
+#[test]
+fn new_without_workspace_member() {
+    let pt = assert_fs::TempDir::new().unwrap();
+    let manifest = indoc! {r#"
+        [workspace]
+        members = ["first"]
+    "#};
+    pt.child("Scarb.toml").write_str(manifest).unwrap();
+
+    Scarb::quick_command()
+        .args(["new", "second", "--no-vcs", "--no-workspace-member"])
+        .env("SCARB_INIT_EMPTY", "true")
+        .current_dir(&pt)
+        .assert()
+        .success()
+        .stdout_eq(indoc! {r#"
+            Created `second` package.
+        "#});
+
+    assert_eq!(
+        fs::read_to_string(pt.child("Scarb.toml")).unwrap(),
+        manifest
+    );
+}
+
+#[test]
+fn init_without_workspace_member() {
+    let pt = assert_fs::TempDir::new().unwrap();
+    let manifest = indoc! {r#"
+        [workspace]
+        members = ["first"]
+    "#};
+    pt.child("Scarb.toml").write_str(manifest).unwrap();
+    let t = pt.child("second");
+    t.create_dir_all().unwrap();
+
+    Scarb::quick_command()
+        .args(["init", "--no-vcs", "--no-workspace-member"])
+        .env("SCARB_INIT_EMPTY", "true")
+        .current_dir(&t)
+        .assert()
+        .success()
+        .stdout_eq(indoc! {r#"
+            Created package.
+        "#});
+
+    assert_eq!(
+        fs::read_to_string(pt.child("Scarb.toml")).unwrap(),
+        manifest
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn new_does_not_add_workspace_member_when_snforge_fails() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let pt = assert_fs::TempDir::new().unwrap();
+    let manifest = indoc! {r#"
+        [workspace]
+        members = ["first"]
+    "#};
+    pt.child("Scarb.toml").write_str(manifest).unwrap();
+
+    let bin = assert_fs::TempDir::new().unwrap();
+    let snforge = bin.child("snforge");
+    snforge.write_str("#!/bin/sh\nexit 1\n").unwrap();
+    fs::set_permissions(snforge.path(), fs::Permissions::from_mode(0o755)).unwrap();
+
+    Scarb::quick_command()
+        .args([
+            "new",
+            "second",
+            "--no-vcs",
+            "--test-runner",
+            "starknet-foundry",
+        ])
+        .env("PATH", path_with_temp_dir(&bin))
+        .current_dir(&pt)
+        .assert()
+        .failure()
+        .stdout_eq(indoc! {r#"
+            error: failed to create package `second` at: second
+
+            Caused by:
+                snforge exited with exit status: 1
+        "#});
+
+    assert_eq!(
+        fs::read_to_string(pt.child("Scarb.toml")).unwrap(),
+        manifest
+    );
+}
