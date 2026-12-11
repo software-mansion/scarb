@@ -253,7 +253,7 @@ fn byte_offset_to_line_col(source: &str, offset: usize) -> (usize, usize) {
     (line, col)
 }
 
-fn find_member_paths(
+pub(crate) fn find_member_paths(
     root: &Utf8Path,
     globs: Vec<String>,
     config: &Config,

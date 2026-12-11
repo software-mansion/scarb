@@ -19,6 +19,9 @@ The argument passed here is a name of the directory that Scarb will create.
 It will also use it for package name.
 To use a different package name, pass `--name your_package_name`.
 This also initializes a new Git repository by default. If you don't want it to do that, pass `--no-vcs`.
+If the new package is created inside a [workspace](../reference/workspaces), Scarb also adds it to the workspace
+`members` list, unless it is already matched by one of the existing entries.
+If you want to keep the package out of the workspace, pass `--no-workspace-member`.
 
 As the result of running `scarb new`, Scarb has created two files:
 
