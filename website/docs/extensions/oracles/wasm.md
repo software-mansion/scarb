@@ -12,15 +12,11 @@ produce](https://component-model.bytecodealliance.org/language-support.html) a W
 wasm:<path-to-component.wasm>
 ```
 
-The path is resolved at runtime, relative to the directory that holds the compiled Cairo artifact being run.
-For `scarb execute` and `scarb cairo-test`, this is the profile directory inside the target directory
-(for example, `target/dev`).
-Paths that use `..` to point outside of this directory are rejected.
+The path is resolved at runtime, relative to the target directory of the current profile (for example, `target/dev`).
 It can be either a binary `.wasm` or textual `.wat` file.
 
-The recommended way to get the file there is to declare it as a package [asset](../../reference/manifest.md#assets).
-Scarb then copies it into that directory on every build.
-You can also place the file in that directory yourself.
+The recommended way to put the file there is to declare it as a package [asset](../../reference/manifest.md#assets),
+so that Scarb copies it automatically at build time. Placing the file in that directory manually also works.
 
 #### Examples
 
