@@ -76,7 +76,7 @@ const sidebar = {
         p("Specifying dependencies", "/docs/reference/specifying-dependencies"),
         p("Overriding dependencies", "/docs/reference/overriding-dependencies"),
         p("Targets", "/docs/reference/targets"),
-        p("Corelib documentation", "https://docs.cairo-lang.org/core/"),
+        p("Corelib documentation", "https://docs.starknet.io/build/corelib/intro"),
       ],
     },
     {
