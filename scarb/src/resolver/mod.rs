@@ -521,7 +521,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "does not work as expected"]
     fn overlapping_ranges() {
         check(
             registry![
@@ -531,6 +530,34 @@ mod tests {
             ],
             &[deps![("foo", "1")]],
             Ok(pkgs!["bar v1.0.0", "foo v1.0.0"]),
+        )
+    }
+
+    #[test]
+    fn missing_transitive_dep_without_fallback() {
+        check(
+            registry![("foo v1.1.0", [("bar", "2")]), ("bar v1.0.0", []),],
+            &[deps![("foo", "1")]],
+            Err(indoc! {"
+                version solving failed:
+                Because dependencies of foo at version 1.1.0 are unavailable because package `bar ^2` cannot be found and there is no version of foo in >=1.0.0, <1.1.0 | >1.1.0, <2.0.0, foo >=1.0.0, <2.0.0 is forbidden.
+                And because root_1 1.0.0 depends on foo >=1.0.0, <2.0.0, root_1 1.0.0 is forbidden.
+            "}),
+        )
+    }
+
+    #[test]
+    fn missing_transitive_dep_of_git_package_is_a_direct_error() {
+        check(
+            registry![
+                (
+                    "foo v1.0.0 (git+https://example.com/foo.git)",
+                    [("bar", "2")]
+                ),
+                ("bar v1.0.0", []),
+            ],
+            &[deps![("foo", "1.0.0", "git+https://example.com/foo.git")]],
+            Err("cannot get dependencies of `foo@1.0.0`"),
         )
     }
 
