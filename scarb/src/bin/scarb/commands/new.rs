@@ -23,6 +23,7 @@ pub fn run(args: NewArgs, config: &Config) -> Result<()> {
                 get_or_ask_for_test_runner(args.init.test_runner)?,
                 TestRunner::StarknetFoundry
             ),
+            add_to_workspace: !args.init.no_workspace_member,
         },
         config,
     )?;
