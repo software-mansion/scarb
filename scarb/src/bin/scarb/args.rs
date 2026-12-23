@@ -340,6 +340,10 @@ pub struct InitArgs {
     #[arg(long, env = "SCARB_INIT_NO_VCS")]
     pub no_vcs: bool,
 
+    /// Do not add the new package to the `members` of the parent workspace.
+    #[arg(long, env = "SCARB_INIT_NO_WORKSPACE_MEMBER")]
+    pub no_workspace_member: bool,
+
     /// Test runner to use. Starts interactive session if not specified.
     #[arg(long, env = "SCARB_INIT_TEST_RUNNER")]
     pub test_runner: Option<TestRunner>,
