@@ -88,7 +88,8 @@ While other VCS hosts are not officially supported, they may still work if they 
 
 ### Writing runnable examples
 
-To make a code block runnable, add the `cairo` and `runnable` attributes to the code fence:
+To make a code block runnable, add the `runnable` attribute to the code fence.
+Code blocks are treated as Cairo unless another language is specified, so `cairo` is optional:
 
 ````cairo
 /// Adds two numbers together.
@@ -101,7 +102,8 @@ pub fn add(a: u32, b: u32) -> u32 {
 }
 ````
 
-Code blocks marked only with `cairo` (without `runnable`) are not executed and will be ignored during testing.
+Code blocks without `runnable` are not executed and will be ignored during testing.
+Code blocks in another language, such as `rust,runnable`, are never executed.
 
 ### Function body vs full Cairo snippet
 
@@ -157,8 +159,8 @@ Attributes are specified as a comma-separated list after the opening code fence:
 
 | Attribute      | Description                                                                       |
 | -------------- | --------------------------------------------------------------------------------- |
-| `cairo`        | Marks the block as Cairo code.                                                    |
-| `runnable`     | Marks the block for execution. Must be combined with `cairo`.                     |
+| `cairo`        | Marks the block as Cairo code. This is the default if no language is given.       |
+| `runnable`     | Marks the block for execution. Only applies to Cairo blocks.                      |
 | `ignore`       | Skips the block entirely (not compiled, not run).                                 |
 | `no_run`       | Compiles the block but does not execute it.                                       |
 | `compile_fail` | Asserts that the block **fails to compile**. The test passes on a compile error.  |

@@ -56,23 +56,31 @@ fn supports_runnable_examples() {
         .lib_cairo(CODE_WITH_RUNNABLE_CODE_BLOCKS)
         .build(&t);
 
-    Scarb::quick_command()
+    let output = Scarb::quick_command()
         .arg("doc")
         .args(["--output-format", "markdown"])
         .arg("--disable-remote-linking")
         .arg("--build")
         .current_dir(&t)
-        .assert()
-        .success()
-        .stdout_eq(formatdoc! {r#"
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "stdout={}\nstderr={}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    // 2 examples × (1 "Compiling" + 1 "Finished") = 4 lines removed
+    let filtered = without_compilation_lines(&String::from_utf8_lossy(&output.stdout), 4);
+    Assert::new().eq(
+        filtered,
+        formatdoc! {r#"
             [..] Running 3 doc examples for `hello_world`
-            [..] Compiling hello_world_example_3 v0.1.0 ([..])
-            [..]  Finished `dev` profile target(s) in [..]
             test hello_world::bar ... ignored
-            test hello_world::foo ... ignored
+            test hello_world::foo ... ok
             test hello_world::foo_bar ... ok
 
-            test result: ok. 1 passed; 0 failed; 2 ignored
+            test result: ok. 2 passed; 0 failed; 1 ignored
             Saving output to: target/doc/hello_world
             Saving build output to: target/doc/hello_world/book
 
@@ -80,8 +88,8 @@ fn supports_runnable_examples() {
             `mdbook serve target/doc/hello_world`
 
             Or open the following in your browser:[..]
-            `[..]/target/doc/hello_world/book/index.html`
-        "#});
+            `[..]/target/doc/hello_world/book/index.html`"#},
+    );
 
     MarkdownTargetChecker::lenient()
         .actual(t.path().join("target/doc/hello_world").to_str().unwrap())
@@ -97,24 +105,32 @@ fn supports_runnable_examples_mdx() {
         .lib_cairo(CODE_WITH_RUNNABLE_CODE_BLOCKS)
         .build(&t);
 
-    Scarb::quick_command()
+    let output = Scarb::quick_command()
         .arg("doc")
         .args(["--output-format", "mdx"])
         .arg("--disable-remote-linking")
         .current_dir(&t)
-        .assert()
-        .success()
-        .stdout_eq(formatdoc! {r#"
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "stdout={}\nstderr={}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    // 2 examples × (1 "Compiling" + 1 "Finished") = 4 lines removed
+    let filtered = without_compilation_lines(&String::from_utf8_lossy(&output.stdout), 4);
+    Assert::new().eq(
+        filtered,
+        formatdoc! {r#"
             [..] Running 3 doc examples for `hello_world`
-            [..] Compiling hello_world_example_3 v0.1.0 ([..])
-            [..]  Finished `dev` profile target(s) in [..]
             test hello_world::bar ... ignored
-            test hello_world::foo ... ignored
+            test hello_world::foo ... ok
             test hello_world::foo_bar ... ok
 
-            test result: ok. 1 passed; 0 failed; 2 ignored
-            Saving output to: target/doc/hello_world
-        "#});
+            test result: ok. 2 passed; 0 failed; 1 ignored
+            Saving output to: target/doc/hello_world"#},
+    );
 
     MarkdownTargetChecker::lenient()
         .actual(t.path().join("target/doc/hello_world").to_str().unwrap())
@@ -130,23 +146,31 @@ fn supports_runnable_examples_json() {
         .lib_cairo(CODE_WITH_RUNNABLE_CODE_BLOCKS)
         .build(&t);
 
-    Scarb::quick_command()
+    let output = Scarb::quick_command()
         .arg("doc")
         .args(["--output-format", "json"])
         .current_dir(&t)
-        .assert()
-        .success()
-        .stdout_eq(formatdoc! {r#"
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "stdout={}\nstderr={}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    // 2 examples × (1 "Compiling" + 1 "Finished") = 4 lines removed
+    let filtered = without_compilation_lines(&String::from_utf8_lossy(&output.stdout), 4);
+    Assert::new().eq(
+        filtered,
+        formatdoc! {r#"
             [..] Running 3 doc examples for `hello_world`
-            [..] Compiling hello_world_example_3 v0.1.0 ([..])
-            [..]  Finished `dev` profile target(s) in [..]
             test hello_world::bar ... ignored
-            test hello_world::foo ... ignored
+            test hello_world::foo ... ok
             test hello_world::foo_bar ... ok
 
-            test result: ok. 1 passed; 0 failed; 2 ignored
-            Saving output to: target/doc/output.json
-        "#});
+            test result: ok. 2 passed; 0 failed; 1 ignored
+            Saving output to: target/doc/output.json"#},
+    );
 
     JsonTargetChecker::default()
         .actual(&t.path().join("target/doc/output.json"))
@@ -475,33 +499,42 @@ fn show_run_output_prints_output_on_success() {
         .lib_cairo(CODE_WITH_RUNNABLE_CODE_BLOCKS)
         .build(&t);
 
-    Scarb::quick_command()
+    let output = Scarb::quick_command()
         .arg("doc")
         .args(["--output-format", "markdown"])
         .arg("--disable-remote-linking")
         .arg("--show-run-output")
         .current_dir(&t)
-        .assert()
-        .success()
-        .stdout_eq(formatdoc! {r#"
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "stdout={}\nstderr={}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    // 2 examples × (1 "Compiling" + 1 "Finished") = 4 lines removed
+    let filtered = without_compilation_lines(&String::from_utf8_lossy(&output.stdout), 4);
+    Assert::new().eq(
+        filtered,
+        formatdoc! {r#"
             [..] Running 3 doc examples for `hello_world`
-            [..] Compiling hello_world_example_3 v0.1.0 ([..])
-            [..]  Finished `dev` profile target(s) in [..]
             test hello_world::bar ... ignored
-            test hello_world::foo ... ignored
+            foo
+            test hello_world::foo ... ok
             foo
             bar
             test hello_world::foo_bar ... ok
 
-            test result: ok. 1 passed; 0 failed; 2 ignored
+            test result: ok. 2 passed; 0 failed; 1 ignored
             Saving output to: target/doc/hello_world
 
             Run the following to see the results:[..]
             `mdbook serve target/doc/hello_world`
             (you will need to have mdbook installed)
 
-            Or build html docs by running `scarb doc --build`
-        "#});
+            Or build html docs by running `scarb doc --build`"#},
+    );
 }
 
 #[test]
