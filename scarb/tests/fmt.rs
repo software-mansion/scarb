@@ -249,19 +249,13 @@ fn format_with_import_sorting() {
                  use openzeppelin::introspection::first;
 
                  mod A {}
-            +    mod F;
-                 mod G;
-            -    mod F;
+            -    mod G;
+                 mod F;
+            +    mod G;
 
                  #[abi(embed_v0)]
                  impl SRC5Impl of interface::ISRC5<ContractState> {
-            @@ -23,12 +21,11 @@
-                         true
-                     }
-                 }
-            +    use A;
-
-            -    use A;
+            @@ -28,7 +26,6 @@
                  use starknet::ArrayTrait;
 
                  mod Inner {
