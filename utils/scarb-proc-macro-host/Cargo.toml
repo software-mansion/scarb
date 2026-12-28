@@ -1,6 +1,6 @@
 [package]
 name = "scarb-proc-macro-host"
-version = "0.1.0"
+version = "0.1.1"
 description = "Cairo compiler plugin driving procedural macro expansion, shared by Scarb and CairoLS"
 readme = "README.md"
 edition.workspace = true

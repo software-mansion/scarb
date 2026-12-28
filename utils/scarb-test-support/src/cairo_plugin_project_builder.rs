@@ -139,18 +139,7 @@ impl CairoPluginProjectBuilder {
     /// Add a dependency on a `cairo-lang-*` crate, pinned to the exact Cairo version this
     /// Scarb resolved against.
     fn add_cairo_lang_dep(self, name: &str) -> Self {
-        // TODO: This is a temporary workaround. Remove it once Cairo pins `salsa-macro-rules`
-        //  itself (or otherwise depends on a consistent set of salsa crates).
-        // Cairo pins `salsa = "=0.28.6"`, but salsa 0.28.6 only requires
-        // `salsa-macro-rules = "^0.28.6"`, and 0.28.7 is incompatible with salsa-macros 0.28.6.
-        // The generated project has no lockfile, so pin it here to keep it building.
-        const SALSA_MACRO_RULES_PIN: &str = r#"salsa-macro-rules = "=0.28.6""#;
-        let this = if self.deps.iter().any(|dep| dep == SALSA_MACRO_RULES_PIN) {
-            self
-        } else {
-            self.add_dep(SALSA_MACRO_RULES_PIN)
-        };
-        this.add_dep(format!(r#"{name} = "={CAIRO_VERSION}""#))
+        self.add_dep(format!(r#"{name} = "={CAIRO_VERSION}""#))
     }
 
     pub fn default_v1() -> Self {
