@@ -10,6 +10,7 @@ use cairo_vm::vm::trace::trace_entry::RelocatedTraceEntry;
 use camino::Utf8PathBuf;
 use scarb_extensions_cli::execute::ExecutionTarget;
 use scarb_metadata::PackageMetadata;
+use std::str::FromStr;
 
 #[derive(Default, Debug)]
 pub enum TrackedResource {
@@ -18,10 +19,10 @@ pub enum TrackedResource {
     SierraGas,
 }
 
-impl TryFrom<&str> for TrackedResource {
-    type Error = anyhow::Error;
+impl FromStr for TrackedResource {
+    type Err = anyhow::Error;
 
-    fn try_from(m: &str) -> Result<Self, Self::Error> {
+    fn from_str(m: &str) -> Result<Self, Self::Err> {
         match m {
             "sierra-gas" => Ok(TrackedResource::SierraGas),
             "cairo-steps" => Ok(TrackedResource::CairoSteps),
@@ -97,7 +98,7 @@ pub fn get_profiler_tracked_resource(
         .and_then(|val| val.as_str())
         .unwrap_or("cairo-steps");
 
-    TrackedResource::try_from(tracked_resource)
+    TrackedResource::from_str(tracked_resource)
 }
 
 fn build_profiler_call_entry_point(

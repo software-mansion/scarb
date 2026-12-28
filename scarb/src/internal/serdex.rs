@@ -1,3 +1,5 @@
+use std::str::FromStr;
+
 use anyhow::{Result, anyhow};
 use camino::{Utf8Path, Utf8PathBuf};
 use schemars::JsonSchema;
@@ -14,9 +16,10 @@ pub enum MergeStrategy {
     Merge,
 }
 
-impl TryFrom<&str> for MergeStrategy {
-    type Error = anyhow::Error;
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+impl FromStr for MergeStrategy {
+    type Err = anyhow::Error;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value {
             "override" => Ok(Self::Override),
             "merge" => Ok(Self::Merge),
@@ -61,7 +64,7 @@ where
                     let strategy = value_subtable
                         .get(MERGE_STRATEGY_KEY)
                         .and_then(|v| v.as_str())
-                        .map_or(Ok(MergeStrategy::default()), MergeStrategy::try_from)?;
+                        .map_or(Ok(MergeStrategy::default()), MergeStrategy::from_str)?;
                     match &strategy {
                         MergeStrategy::Override => {
                             *target_subvalue = toml::Value::try_from(value_subtable.clone())?;
