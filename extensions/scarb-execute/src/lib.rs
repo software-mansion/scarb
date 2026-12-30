@@ -17,7 +17,7 @@ use cairo_program_runner_lib::{
 };
 use cairo_vm::Felt252;
 use cairo_vm::cairo_run::cairo_run_program;
-use cairo_vm::cairo_run::{CairoRunConfig, cairo_run_program_with_initial_scope};
+use cairo_vm::cairo_run::{Cairo0RunConfig, cairo_run_program_with_initial_scope};
 use cairo_vm::types::exec_scope::ExecutionScopes;
 use cairo_vm::types::layout_name::LayoutName;
 use cairo_vm::types::program::Program;
@@ -103,7 +103,7 @@ fn read_arguments_as_values(arguments: ProgramArguments) -> Result<Vec<Value>> {
 
 fn execute_bootloader(
     executable_path: Utf8PathBuf,
-    cairo_run_config: &CairoRunConfig,
+    cairo_run_config: &Cairo0RunConfig,
     arguments: ProgramArguments,
 ) -> Result<(CairoRunner, Box<dyn ExecutionResourcesSource>)> {
     let args = read_arguments_as_values(arguments)?;
@@ -159,7 +159,7 @@ fn execute_bootloader(
 fn execute_standalone(
     executable_path: Utf8PathBuf,
     executable: &Executable,
-    cairo_run_config: &CairoRunConfig,
+    cairo_run_config: &Cairo0RunConfig,
     arguments: ProgramArguments,
 ) -> Result<(CairoRunner, Box<dyn ExecutionResourcesSource>)> {
     let data = executable
@@ -223,7 +223,7 @@ fn build_cairo_run_config(
     output: &OutputFormat,
     target: &ExecutionTarget,
     args: &ExecutionArgs,
-) -> Result<CairoRunConfig<'static>> {
+) -> Result<Cairo0RunConfig<'static>> {
     let relocate_mem =
         output.is_standard() || args.run.print_resource_usage || args.run.save_profiler_trace_data;
     if target.is_bootloader() {
@@ -236,7 +236,7 @@ fn build_cairo_run_config(
             relocate_mem,
         )?)
     } else {
-        Ok(CairoRunConfig {
+        Ok(Cairo0RunConfig {
             allow_missing_builtins: Some(true),
             layout: args.run.layout,
             proof_mode: true,

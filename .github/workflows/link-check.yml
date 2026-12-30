@@ -44,7 +44,8 @@ jobs:
           # Avoid rate limiting.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          args: --verbose --no-progress --user-agent='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36' --exclude-path='scarb/tests/*' --exclude-path='scarb/build.rs' --exclude-path='xtask/src/nightly_release_notes.rs' --exclude-path='extensions/scarb-doc/tests/*' --exclude-path='extensions/scarb-mdbook/tests/data/hello_world/output' --exclude='medium\.com' './**/*.md' './**/*.html' './**/*.rs'
+          # GitHub throttles /blob/ pages with 503, so check raw file contents instead.
+          args: --verbose --no-progress --max-retries 5 --retry-wait-time 10 --remap '^https://github\.com/([^/]+)/([^/]+)/blob/([^#]+?)(#.*)?$ https://raw.githubusercontent.com/$1/$2/$3' --user-agent='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36' --exclude-path='scarb/tests/*' --exclude-path='scarb/build.rs' --exclude-path='xtask/src/nightly_release_notes.rs' --exclude-path='extensions/scarb-doc/tests/*' --exclude-path='extensions/scarb-mdbook/tests/data/hello_world/output' --exclude='medium\.com' './**/*.md' './**/*.html' './**/*.rs'
           # This makes the pipeline fail if a broken link is found
           fail: true
   docs-link-check:
@@ -85,7 +86,7 @@ jobs:
     needs: [ link-check, docs-link-check ]
     steps:
       - name: Notifying about check fail!
-        uses: slackapi/slack-github-action@dcb1066f776dd043e64d0e8ba94ca15cc7e1875d # v4.0.0
+        uses: slackapi/slack-github-action@0bc3581177d9a0f8d555e07689384b376528e8fa # v4.1.0
         with:
           webhook: ${{ secrets.SLACK_LINKS_CHECK_FAILURE_WEBHOOK_URL }}
           webhook-type: webhook-trigger
